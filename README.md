@@ -2,7 +2,7 @@
 
 纯中文语法的编译器。中文写，中文报错，一键出原生 x86-64 程序；也能编 WebAssembly。
 
-> 语言面 `ZHC-LANG 2.0`，契约 `1.8`　·　内容版本 `1.0.21`　·　许可 `MIT-0`
+> 语言面 `ZHC-LANG 2.0`，契约 `1.8`　·　内容版本 `1.0.23`　·　许可 `MIT-0`
 > 著作权归 **BY LAOMENG 网络工作室**　·　GitHub 官方源：`mxh678988/zhc-chinese-language`
 
 ---
@@ -51,6 +51,16 @@ $ python zhc.py --run 基础.zc
 结束
 输出 平方(7)
 ```
+
+---
+
+## 在线体验（零安装）
+
+浏览器直接跑，不装 Python、不装编译器：
+
+**https://mxh678988.github.io/zhc-chinese-language/**
+
+单文件 HTML，内嵌 `wasm32-unknown-unknown` 产物（14604 B），零外部依赖。页面里自带示例源码，点运行即可看到输出从 WASM 线性内存按 UTF-8 取回。
 
 ---
 
