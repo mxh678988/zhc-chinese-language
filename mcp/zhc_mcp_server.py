@@ -42,7 +42,13 @@ ZHC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 Python = sys.executable
 
 废弃方法 = {"sampling/createMessage", "roots/list", "logging/setLevel",
-        "elicitation/create", "initialize", "notifications/initialized"}
+        "elicitation/create", "notifications/initialized"}
+
+# 有状态旧客户端（Claude Desktop / Cursor / Cline / VS Code 等）沿用 initialize 握手，
+# 本服务端按“兼容翻译层”处理：同一个请求若未在 params._meta 声明 protocolVersion，
+# 即视为旧客户端，输出标准形态（纯净 tools 列表、content 结果、由客户端自身做审批）。
+兼容版本集 = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"}
+_旧模式 = False
 
 工具表 = [
     {
@@ -192,12 +198,17 @@ def 执行(名, 参数):
         return (码 == 0, 出 if 码 == 0 else (错出 or 出))
     if 名 == "zhc.编译":
         源 = 写源码(str(参数.get("源码") or ""))
-        出路径 = 参数.get("输出") or os.path.join(任务目录, "out_%s.exe" % uuid.uuid4().hex[:8])
+        给 = 参数.get("输出")
+        出路径 = os.path.abspath(str(给)) if 给 else os.path.join(
+            任务目录, "out_%s.exe" % uuid.uuid4().hex[:8])
         码, 出, 错出 = 跑([Python, ZHC, 源, "-o", 出路径])
         if 码 != 0:
             return (False, 错出 or 出)
-        return (True, "编译完成：%s（%d 字节）" % (出路径, os.path.getsize(出路径)
-                                            if os.path.exists(出路径) else -1))
+        字节 = os.path.getsize(出路径) if os.path.exists(出路径) else -1
+        if 字节 < 0:  # 编译器可能把产物落在工作目录，按名字回查
+            兜 = os.path.join(os.getcwd(), os.path.basename(出路径))
+            出路径, 字节 = 兜, (os.path.getsize(兜) if os.path.exists(兜) else -1)
+        return (True, "编译完成：%s（%d 字节）" % (出路径, 字节))
     if 名 == "zhc.运行":
         源 = 写源码(str(参数.get("源码") or ""))
         限 = int(参数.get("运行限时") or 20)
@@ -279,6 +290,26 @@ def _跑任务(tid, 名, 参数):
 
 
 # ---------------------------------------------------------------- 协议面
+def 握手(号, 请求):
+    """旧客户端 initialize 握手：只在兼容模式下有意义，返回标准 initialize 结果。"""
+    参 = 请求.get("params") or {}
+    客版 = str(参.get("protocolVersion") or "2025-06-18")
+    回版 = 客版 if 客版 in 兼容版本集 else "2025-06-18"
+    return 回(号, {
+        "protocolVersion": 回版,
+        "capabilities": {"tools": {"listChanged": False}},
+        "serverInfo": {"name": 服务名, "version": 服务版本, "title": "ZHC 中文编程智能体"},
+        "instructions": ("ZHC 中文编程语言服务端。先用 zhc.手册 了解语法，用 zhc.诊断 定位错误，"
+                         "用 zhc.运行 验证逻辑；zhc.编译 会写盘，请确认后再调用。"),
+    })
+
+
+def 空列表(字段):
+    def 体(号, 请求):
+        return 回(号, {字段: []})
+    return 体
+
+
 def 发现(号, 请求):
     return 回(号, {
         "protocolVersion": 协议版本,
@@ -297,6 +328,8 @@ def 工具列表(号, 请求):
     # 顺序确定：按工具名排序，保证重连后 prompt cache 命中
     列 = [{k: t[k] for k in ("name", "description", "inputSchema")}
           for t in sorted(工具表, key=lambda x: x["name"])]
+    if _旧模式:  # 旧客户端对未知字段敏感，只给标准形态
+        return 回(号, {"tools": 列})
     return 回(号, {"tools": 列, "ttlMs": 缓存毫秒, "cacheScope": "global",
                    "order": [t["name"] for t in 列]})
 
@@ -309,7 +342,9 @@ def 工具调用(号, 请求):
         return 错(号, -32602, "未知工具：%s" % 名)
     确认项 = 要确认(名, 参)
     答复 = 参数们.get("inputResponses") or {}
-    if 确认项 and not (isinstance(答复, dict) and 答复.get("确认") is True):
+    已确认 = isinstance(答复, dict) and 答复.get("确认") is True
+    # 旧客户端不支持 MRTR：其工具审批由客户端自身完成，服务端直接执行
+    if 确认项 and not 已确认 and not _旧模式:
         return 回(号, {
             "resultType": "input_required",
             "inputRequests": [确认项],
@@ -319,6 +354,8 @@ def 工具调用(号, 请求):
              "ttlMs": 缓存毫秒,
         })
     ok, 文本 = 执行(名, 参)
+    if _旧模式:
+        return 回(号, {"content": 文本内容(文本), "isError": not ok})
     return 回(号, {
         "resultType": "complete",
         "isError": not ok,
@@ -365,6 +402,10 @@ def 任务更新(号, 请求):
 
 
 路由表 = {
+    "initialize": 握手,
+    "ping": lambda 号, 请求: 回(号, {}),
+    "resources/list": 空列表("resources"),
+    "prompts/list": 空列表("prompts"),
     "server/discover": 发现,
     "tools/list": 工具列表,
     "tools/call": 工具调用,
@@ -386,21 +427,28 @@ def 路由头(请求):
 
 
 def 处理(请求):
+    global _旧模式
     if not isinstance(请求, dict):
         return 错(None, -32700, "报文非法：请求必须是 JSON 对象")
     号 = 请求.get("id")
     方法 = 请求.get("method")
     if not isinstance(方法, str):
         return 错(号, -32600, "请求非法：缺少 method")
+    参数 = 请求.get("params") if isinstance(请求.get("params"), dict) else {}
+    元 = 参数.get("_meta") if isinstance(参数.get("_meta"), dict) else {}
+    版本 = 元.get("protocolVersion")
+    # 未按 2026-07-28 自描述（无 _meta.protocolVersion）的请求一律按旧客户端翻译
+    _旧模式 = str(版本) != 协议版本
+    if 号 is None and (方法.startswith("notifications/") or 方法 in 废弃方法):
+        return None  # 通知类请求不回应
     if 方法 in 废弃方法:
         return 错(号, -32601, "方法已废弃或不提供：%s" % 方法,
                   {"deprecated": True, "protocolVersion": 协议版本})
-    元 = ((请求.get("params") or {}).get("_meta") or {}) \
-        if isinstance(请求.get("params") or {}, dict) else {}
-    版本 = 元.get("protocolVersion") or 协议版本
-    if str(版本) != 协议版本:
-        return 错(号, -32600, "不支持的协议版本：%s（本服务端 %s）" % (版本, 协议版本),
-                  {"supported": [协议版本]})
+    版本判定 = str(版本 or 参数.get("protocolVersion") or 协议版本)
+    if 版本判定 != 协议版本 and 版本判定 not in 兼容版本集:
+        return 错(号, -32600, "不支持的协议版本：%s（本服务端支持 %s 及兼容集 %s）"
+                 % (版本判定, 协议版本, sorted(兼容版本集)),
+                  {"supported": [协议版本] + sorted(兼容版本集)})
     表 = 路由表.get(方法)
     if 表 is None:
         return 错(号, -32601, "方法不存在：%s" % 方法)
@@ -413,17 +461,42 @@ def 处理(请求):
 def main():
     inp = sys.stdin.buffer
     out = sys.stdout.buffer
-    for raw in inp:
-        行 = raw.strip()
-        if not 行:
+    while True:
+        首 = inp.readline()
+        if not 首:
+            return
+        s = 首.strip()
+        if not s:
             continue
+        # 帧格式：旧客户端用 Content-Length 头（stdio JSON-RPC），
+        # 2026-07-28 无状态口径用单行 NDJSON。按请求帧对称回应。
+        if s.lower().startswith(b"content-length:"):
+            try:
+                长 = int(s.split(b":", 1)[1].strip())
+            except Exception:
+                continue
+            while True:
+                头 = inp.readline()
+                if not 头 or 头.strip() == b"":
+                    break
+            报文 = inp.read(长)
+            帧 = "cl"
+        else:
+            报文 = s
+            帧 = "nd"
         try:
-            请求 = json.loads(行.decode("utf-8", "replace"))
+            请求 = json.loads(报文.decode("utf-8", "replace"))
         except Exception as ex:
             响应 = 错(None, -32700, "JSON 解析失败：%s" % ex)
         else:
             响应 = 处理(请求)
-        out.write((json.dumps(响应, ensure_ascii=False) + "\n").encode("utf-8"))
+        if 响应 is None:
+            continue
+        体 = json.dumps(响应, ensure_ascii=False).encode("utf-8")
+        if 帧 == "cl":
+            out.write(b"Content-Length: %d\r\n\r\n" % len(体) + 体)
+        else:
+            out.write(体 + b"\n")
         out.flush()
 
 

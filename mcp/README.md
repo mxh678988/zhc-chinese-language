@@ -15,6 +15,7 @@ AIGC:
 
 - 服务名：`zhc-agent`　版本：`2.1.0`
 - 协议：MCP `2026-07-28`（无状态，每请求自描述，无 initialize 握手、无 session id）
+- 兼容：同一进程同时服务有状态旧客户端（`Content-Length` 帧 + `initialize` 握手），可协商 `2024-11-05` / `2025-03-26` / `2025-06-18` / `2025-11-25`。判定方式：请求未在 `params._meta.protocolVersion` 自描述为 `2026-07-28` 即按旧客户端翻译，输出标准形态（纯净 `tools` 列表、`content` 结果）
 - 铁律：服务端不 import 任何 ZHC 源码模块，所有能力经 CLI 子进程调用 `zhc.py`
 
 ---
@@ -31,7 +32,7 @@ AIGC:
 | `zhc.编译` | 编译为 x86-64 可执行文件 | **写盘，需确认** |
 | `zhc.运行` | 编译并立即运行，返回程序输出 | **执行任意代码，需确认** |
 
-需要人确认的调用走 MRTR：首次返回 `resultType="input_required"` + `inputRequests`，客户端带 `params.inputResponses` 重试同一调用。
+需要人确认的调用（`zhc.编译`、`zhc.运行`）在 `2026-07-28` 模式下走 MRTR：首次返回 `resultType="input_required"` + `inputRequests`，客户端带 `params.inputResponses` 重试同一调用。旧客户端模式不支持 MRTR，此时由客户端自身的工具审批弹窗把关，服务端直接执行并返回标准 `content` 结果。
 
 ---
 
@@ -46,7 +47,7 @@ AIGC:
   "mcpServers": {
     "zhc-agent": {
       "command": "python",
-      "args": ["D:/DevEnv/zhc/mcp/zhc_mcp_server.py"],
+      "args": ["<ZHC_HOME>/mcp/zhc_mcp_server.py"],
       "env": { "PYTHONIOENCODING": "utf-8" }
     }
   }
@@ -68,10 +69,14 @@ AIGC:
 命令行直接握手，看到 7 个工具即接通：
 
 ```bash
-echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"protocolVersion":"2026-07-28","clientInfo":{"name":"probe","version":"0"}}}}' | python zhc_mcp_server.py
+# 无状态模式（2026-07-28）
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"protocolVersion":"2026-07-28","clientInfo":{"name":"probe","version":"0"}}}}' | python zhc_mcp_server.py
+
+# 旧客户端模式（2025-06-18，与 Claude Desktop / Cursor / Cline 一致）
+printf 'Content-Length: 121\r\n\r\n%s' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"0"}}}' | python zhc_mcp_server.py
 ```
 
-预期：`result.tools` 含 7 项，`ttlMs=60000`、`cacheScope=global`，工具名按字典序固定（保证客户端 prompt cache 稳定）。
+预期：`result.tools` 含 7 项；无状态模式另带 `ttlMs=60000`、`cacheScope=global`，工具名按字典序固定（保证客户端 prompt cache 稳定）；旧客户端模式 `initialize` 返回 `serverInfo.name=zhc-agent`。
 
 ---
 
