@@ -169,11 +169,12 @@ mcp/zhc_mcp_server.py   MCP 服务端
 
 ## 其他渠道
 
-| 渠道 | 用途 |
-|---|---|
-| SkillHub（skillhub.cn） | AI 技能包，含内核 + 桥 + 示例 + 语言服务 |
-| ClawHub | 技能包，同上渠道适配版 |
-| GitHub Releases（本仓库） | VSIX 扩展包、版本产物 |
+| 渠道 | 已发布 | 用途 |
+|---|---|---|
+| SkillHub（skillhub.cn） | `laomeng-zhc` / `laomeng-zhc-agent` / `-kb` / `-tutorial` @1.0.21 | AI 技能包，含内核 + 桥 + 示例 + 语言服务 |
+| ClawHub | `laomeng-zhc@1.0.23`、`laomeng-zhc-agent@1.0.23`（Moderate CLEAN） | 技能包，同上渠道适配版 |
+| GitHub Releases（本仓库） | `v1.0.23` | VSIX 扩展包（0.2.10，已内置内核）、1.0.23 技能包 |
+| GitHub Pages（本仓库） | main /docs | 在线体验单文件演示页（内嵌 wasm） |
 
 ---
 
