@@ -1,0 +1,227 @@
+{
+  "name": "zhc-chinese-language",
+  "displayName": "ZHC 纯中文编程语言",
+  "description": "纯中文编程语言 ZHC 的 IDE 支持：语法高亮、实时诊断、智能补全与悬停、一键编译为 64 位原生程序、本地大模型生成代码",
+  "version": "0.2.10",
+  "publisher": "laomeng",
+  "author": {
+    "name": "孟祥辉（BY LAOMENG 网络工作室）",
+    "email": "mxh6789@live.cn"
+  },
+  "license": "MIT",
+  "icon": "./media/icon-256.png",
+  "keywords": [
+    "中文编程",
+    "纯中文语言",
+    "ZHC",
+    "laomeng",
+    "chinese",
+    "programming language",
+    "中文",
+    "编译器"
+  ],
+  "galleryBanner": {
+    "color": "#15181D",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/laomeng/zhc-chinese-language"
+  },
+  "homepage": "https://github.com/laomeng/zhc-chinese-language#readme",
+  "bugs": {
+    "url": "https://github.com/laomeng/zhc-chinese-language/issues",
+    "email": "mxh6789@live.cn"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onDebug:zhc",
+    "onDebugInitialConfigurations",
+    "onDebugResolve:zhc",
+    "onLanguage:zhc",
+    "onCommand:zhc.build",
+    "onCommand:zhc.run",
+    "onCommand:zhc.emitC",
+    "onCommand:zhc.aiGenerate",
+    "onCommand:zhc.restartLsp"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "zhc",
+        "aliases": [
+          "中文编程",
+          "ZHC",
+          "zhc"
+        ],
+        "extensions": [
+          ".zc"
+        ],
+        "icon": "./media/zhc-file-32.png",
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "zhc",
+        "scopeName": "source.zhc",
+        "path": "./syntaxes/zhc.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "zhc.build",
+        "title": "ZHC：编译为 64 位程序"
+      },
+      {
+        "command": "zhc.run",
+        "title": "ZHC：编译并运行"
+      },
+      {
+        "command": "zhc.emitC",
+        "title": "ZHC：查看生成的 C 中间代码"
+      },
+      {
+        "command": "zhc.aiGenerate",
+        "title": "ZHC：用大模型根据需求生成代码"
+      },
+      {
+        "command": "zhc.restartLsp",
+        "title": "ZHC：重启语言服务（诊断/补全）"
+      },
+      {
+        "command": "zhc.setupKernel",
+        "title": "配置内核路径（zhc.py）",
+        "category": "ZHC"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "zhc.run",
+          "when": "editorLangId == zhc",
+          "group": "zhc@1"
+        },
+        {
+          "command": "zhc.aiGenerate",
+          "when": "editorLangId == zhc",
+          "group": "zhc@2"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "zhc.run",
+        "key": "ctrl+alt+r",
+        "when": "editorLangId == zhc"
+      },
+      {
+        "command": "zhc.build",
+        "key": "ctrl+alt+b",
+        "when": "editorLangId == zhc"
+      },
+      {
+        "command": "zhc.run",
+        "key": "ctrl+alt+shift+r",
+        "when": "editorLangId == zhc"
+      }
+    ],
+    "configuration": {
+      "title": "ZHC 中文语言",
+      "properties": {
+        "zhc.pythonPath": {
+          "type": "string",
+          "default": "python",
+          "description": "运行 zhc.py 的 Python 解释器路径"
+        },
+        "zhc.compilerPath": {
+          "type": "string",
+          "default": "",
+          "description": "zhc.py 的绝对路径；留空则按工作区根目录下的 zhc/zhc.py 查找"
+        },
+        "zhc.ollamaModel": {
+          "type": "string",
+          "default": "qwen2.5:3b",
+          "description": "本地 Ollama 模型名，用于根据中文需求生成 ZHC 代码"
+        },
+        "zhc.ollamaEndpoint": {
+          "type": "string",
+          "default": "http://127.0.0.1:11434",
+          "description": "Ollama 服务地址"
+        },
+        "zhc.lspPath": {
+          "type": "string",
+          "default": "",
+          "description": "zhc_lsp.py 的绝对路径；留空则在工作区与扩展同级目录自动查找"
+        },
+        "zhc.dapPath": {
+          "type": "string",
+          "default": "",
+          "description": "zhc_dap.py 调试适配器路径（留空自动探测：扩展目录同级 zhc-dap/、随包 zhc-dap/、工作区）"
+        }
+      }
+    },
+    "debuggers": [
+      {
+        "type": "zhc",
+        "label": "ZHC 中文调试",
+        "languages": [
+          "zhc"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "要调试的 .zc 中文源码绝对路径（断点行号即中文源码行号）",
+                "default": "${file}"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "调试进程工作目录，缺省为该源码所在目录",
+                "default": "${fileDirname}"
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "zhc",
+            "request": "launch",
+            "name": "ZHC：调试当前文件",
+            "source": "${file}",
+            "cwd": "${fileDirname}"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "ZHC：调试当前文件（中文源码断点）",
+            "description": "以 --调试 构建并停靠中文源码语句行，支持断点、单步、变量查看",
+            "body": {
+              "type": "zhc",
+              "request": "launch",
+              "name": "ZHC：调试当前文件",
+              "source": "^\"${file}\"",
+              "cwd": "^\"${fileDirname}\""
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

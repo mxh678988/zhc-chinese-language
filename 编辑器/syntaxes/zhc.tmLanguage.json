@@ -1,0 +1,72 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "ZHC",
+  "scopeName": "source.zhc",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#keyword" },
+    { "include": "#type" },
+    { "include": "#boolean" },
+    { "include": "#number" },
+    { "include": "#function-def" },
+    { "include": "#function-call" },
+    { "include": "#operator" }
+  ],
+  "repository": {
+    "comment": {
+      "match": "#.*$",
+      "name": "comment.line.number-sign.zhc"
+    },
+    "string": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.zhc",
+      "patterns": [
+        { "match": "\\\\.", "name": "constant.character.escape.zhc" }
+      ]
+    },
+    "keyword": {
+      "patterns": [
+        {
+          "match": "(否则如果|否则|如果|则|结束|循环|从|到|步|定义|设|为|输出|输入|函数|返回|接受|当)(?!\\p{Han})",
+          "name": "keyword.control.zhc"
+        },
+        {
+          "match": "(且|或|非)",
+          "name": "keyword.operator.logical.zhc"
+        }
+      ]
+    },
+    "type": {
+      "match": "(整数|浮点|文本|逻辑|空)(?!\\p{Han})",
+      "name": "storage.type.zhc"
+    },
+    "boolean": {
+      "match": "(真|假)(?!\\p{Han})",
+      "name": "constant.language.zhc"
+    },
+    "number": {
+      "patterns": [
+        { "match": "\\b\\d+\\.\\d+\\b", "name": "constant.numeric.float.zhc" },
+        { "match": "\\b\\d+\\b", "name": "constant.numeric.integer.zhc" }
+      ]
+    },
+    "function-def": {
+      "match": "(?<=(函数|设|定义|为|输出|返回|接受)\\s*)([\\p{Han}A-Za-z_][\\p{Han}A-Za-z0-9_]*)(?=\\s*\\()",
+      "captures": {
+        "2": { "name": "entity.name.function.zhc" }
+      }
+    },
+    "function-call": {
+      "match": "([\\p{Han}A-Za-z_][\\p{Han}A-Za-z0-9_]*)(?=\\s*\\()",
+      "captures": {
+        "1": { "name": "entity.name.function.call.zhc" }
+      }
+    },
+    "operator": {
+      "match": "(<=|>=|==|!=|[+\\-*/%<>])",
+      "name": "keyword.operator.arithmetic.zhc"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    ["（", "）"],
+    ["(", ")"],
+    ["「", "」"]
+  ],
+  "autoClosingPairs": [
+    { "open": "(", "close": ")" },
+    { "open": "（", "close": "）" },
+    { "open": "「", "close": "」" },
+    { "open": "\"", "close": "\"", "notIn": ["string"] }
+  ],
+  "surroundingPairs": [
+    { "open": "(", "close": ")" },
+    { "open": "「", "close": "」" },
+    { "open": "\"", "close": "\"" }
+  ],
+  "indentationRules": {
+    "increaseIndentPattern": "(如果.*则|否则如果.*则|否则|当.*则|循环.*步.*|函数.*|^\\s*(如果|否则|当|循环|函数).*(则)?)\\s*$",
+    "decreaseIndentPattern": "^\\s*结束\\s*$"
+  },
+  "wordPattern": "[\\p{Han}A-Za-z0-9_]+"
+}

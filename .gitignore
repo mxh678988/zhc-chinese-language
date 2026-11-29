@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.wasm
+
+# 中间产物
+*.c
+!示例/*.c
+temp/
+build/
+分发/skillhub_cn/build/
+
+# 编辑器
+.vscode/
+*.vsix
+
+# 系统
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 私有：签名与内部文档，禁止入库
+*.pfx
+*.p12
+*.key
+*.pem
+方案/防逆向与防盗用_1.0.md
+分发/上架提交单_*.md
