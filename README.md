@@ -95,7 +95,7 @@ ZHC-LANG 2.0（语言契约 1.8）
 
 ### A. 在 AI 客户端里用（MCP）
 
-本仓库提供 MCP 服务端 `mcp/zhc_mcp_server.py`（MCP `2026-07-28` 无状态协议，零第三方依赖）。接上之后，Claude Desktop / Cursor / Cline 可以直接调用 7 个工具写、查、编、跑 ZHC：
+本仓库提供 MCP 服务端 `mcp/zhc_mcp_server.py`（MCP `2026-07-28` 无状态协议，零第三方依赖；同一进程兼容 Claude Desktop / Cursor / Cline 等有状态旧客户端，自动协商 `2025-06-18` 等版本）。接上之后，Claude Desktop / Cursor / Cline 可以直接调用 7 个工具写、查、编、跑 ZHC：
 
 `zhc.诊断`　`zhc.手册`　`zhc.导出c`　`zhc.编译`　`zhc.运行`　`zhc.格式化`　`zhc.定义`
 
