@@ -3,7 +3,7 @@
 纯中文语法的编译器。中文写，中文报错，一键出原生 x86-64 程序；也能编 WebAssembly。
 
 > 语言面 `ZHC-LANG 2.0`，契约 `1.8`　·　内容版本 `1.0.21`　·　许可 `MIT-0`
-> 著作权归 **BY LAOMENG 网络工作室**
+> 著作权归 **BY LAOMENG 网络工作室**　·　GitHub 官方源：`mxh678988/zhc-chinese-language`
 
 ---
 
@@ -66,7 +66,7 @@ $ python zhc.py --run 基础.zc
 ### 2. 直接跑
 
 ```
-git clone <本仓库地址>
+git clone https://github.com/mxh678988/zhc-chinese-language.git
 cd zhc-chinese-language
 python zhc.py --run 示例/基础.zc
 ```
